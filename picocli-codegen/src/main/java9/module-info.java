@@ -34,6 +34,7 @@ module info.picocli.codegen {
     requires info.picocli;
     requires java.compiler;
     requires java.logging;
+    requires static org.jspecify;
 
     exports picocli.codegen.annotation.processing;
     exports picocli.codegen.aot.graalvm;

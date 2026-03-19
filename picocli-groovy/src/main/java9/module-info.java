@@ -32,6 +32,7 @@
 module info.picocli.groovy {
     requires info.picocli;
     requires groovy.all;
+    requires static org.jspecify;
 
     exports picocli.groovy;
 }

@@ -33,6 +33,7 @@
 module info.picocli.shell.jline2 {
     requires info.picocli;
     requires jline;
+    requires static org.jspecify;
 
     exports picocli.shell.jline2;
 }

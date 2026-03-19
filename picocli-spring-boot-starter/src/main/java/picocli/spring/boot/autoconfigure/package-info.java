@@ -39,4 +39,5 @@
  * }
  * </pre>
  */
+@org.jspecify.annotations.NullMarked
 package picocli.spring.boot.autoconfigure;

@@ -33,6 +33,7 @@
 module info.picocli.spring.boot {
     requires info.picocli;
     requires java.logging;
+    requires static org.jspecify;
     requires spring.boot;
     requires spring.boot.autoconfigure;
 
