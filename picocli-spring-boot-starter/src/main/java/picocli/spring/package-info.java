@@ -11,5 +11,4 @@
  * beans in those picocli components are injected by Spring.
  * </p>
  */
-@org.jspecify.annotations.NullMarked
 package picocli.spring;
