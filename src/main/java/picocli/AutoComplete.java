@@ -33,6 +33,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.HelpCommand;
 import picocli.CommandLine.IExecutionExceptionHandler;
@@ -49,6 +51,7 @@ import picocli.CommandLine.Spec;
 /**
  * Stand-alone tool that generates bash auto-complete scripts for picocli-based command line applications.
  */
+@NullMarked
 public class AutoComplete {
     /** Normal exit code of this application ({@value}). */
     public static final int EXIT_CODE_SUCCESS = 0;
@@ -135,22 +138,23 @@ public class AutoComplete {
 
         @Parameters(arity = "1", description = "Fully qualified class name of the annotated " +
                 "`@Command` class to generate a completion script for.")
-        String commandLineFQCN;
+            @SuppressWarnings("NullAway")
+        String commandLineFQCN; // TODO: This is always non-null due to arity = 1 allowing no 0-arity
 
         @Option(names = {"-c", "--factory"}, description = "Optionally specify the fully qualified class name of the custom factory to use to instantiate the command class. " +
                 "When omitted, the default picocli factory is used.")
-        String factoryClass;
+        @Nullable String factoryClass;
 
         @Option(names = {"-n", "--name"}, description = "Optionally specify the name of the command to create a completion script for. " +
                 "When omitted, the annotated class `@Command(name = \"...\")` attribute is used. " +
                 "If no `@Command(name = ...)` attribute exists, '<CLASS-SIMPLE-NAME>' (in lower-case) is used.")
-        String commandName;
+        @Nullable String commandName;
 
         @Option(names = {"-o", "--completionScript"},
                 description = "Optionally specify the path of the completion script file to generate. " +
                         "When omitted, a file named '<commandName>_completion' " +
                         "is generated in the current directory.")
-        File autoCompleteScript;
+        @Nullable File autoCompleteScript;
 
         @Option(names = {"-w", "--writeCommandScript"},
                 description = "Write a '<commandName>' sample command script to the same directory " +
@@ -160,7 +164,8 @@ public class AutoComplete {
         @Option(names = {"-f", "--force"}, description = "Overwrite existing script files.")
         boolean overwriteIfExists;
 
-        @Spec CommandSpec spec;
+        @SuppressWarnings("NullAway")
+        @Spec CommandSpec spec; // Fields with @Spec will always be initialized to a CommandSpec instance
 
         public Integer call() throws Exception {
             IFactory factory = CommandLine.defaultFactory();
@@ -181,6 +186,7 @@ public class AutoComplete {
                 autoCompleteScript = new File(commandName + "_completion");
             }
             File commandScript = null;
+            // TODO: Verify that this method can be called when writeCommandScript is false
             if (writeCommandScript) {
                 commandScript = new File(autoCompleteScript.getAbsoluteFile().getParentFile(), commandName);
             }
@@ -190,7 +196,7 @@ public class AutoComplete {
             if (!overwriteIfExists && checkExists(autoCompleteScript)) {
                 return EXIT_CODE_COMPLETION_SCRIPT_EXISTS;
             }
-
+            // assuming that it can be called, commandScript can be null here
             AutoComplete.bash(commandName, autoCompleteScript, commandScript, commandLine);
             return EXIT_CODE_SUCCESS;
         }
@@ -229,7 +235,8 @@ public class AutoComplete {
     )
     public static class GenerateCompletion implements Runnable {
 
-        @Spec CommandLine.Model.CommandSpec spec;
+        @SuppressWarnings("NullAway")
+        @Spec CommandLine.Model.CommandSpec spec; // Fields with @Spec will always be initialized to a CommandSpec instance
 
         public void run() {
             String script = AutoComplete.bash(
@@ -493,7 +500,7 @@ public class AutoComplete {
      * @param command the file to write a helper script to that invokes the command, or {@code null} if no helper script file should be written
      * @throws IOException if a problem occurred writing to the specified files
      */
-    public static void bash(String scriptName, File out, File command, CommandLine commandLine) throws IOException {
+    public static void bash(@Nullable String scriptName, File out, @Nullable File command, CommandLine commandLine) throws IOException {
         String autoCompleteScript = bash(scriptName, commandLine);
         Writer completionWriter = null;
         Writer scriptWriter = null;
@@ -522,7 +529,7 @@ public class AutoComplete {
      * @param commandLine the {@code CommandLine} instance for the command line application
      * @return source code for an autocompletion bash script
      */
-    public static String bash(String scriptName, CommandLine commandLine) {
+    public static String bash(@Nullable String scriptName, CommandLine commandLine) {
         if (scriptName == null)  { throw new NullPointerException("scriptName"); }
         if (commandLine == null) { throw new NullPointerException("commandLine"); }
         scriptName = sanitizeScriptName(scriptName);
@@ -649,13 +656,13 @@ public class AutoComplete {
     private static String concat(String infix, String... values) {
         return concat(infix, Arrays.asList(values));
     }
-    private static String concat(String infix, String[] values, String lastValue, Function<CharSequence, String> normalize) {
+    private static String concat(String infix, String[] values, @Nullable String lastValue, Function<CharSequence, String> normalize) {
         return concat(infix, Arrays.asList(values), lastValue, normalize);
     }
     private static String concat(String infix, List<String> values) {
         return concat(infix, values, null, new NullFunction());
     }
-    private static <V, T extends V> String concat(String infix, List<T> values, T lastValue, Function<V, String> normalize) {
+    private static <V, T extends V> String concat(String infix, List<T> values, @Nullable T lastValue, Function<V, String> normalize) {
         StringBuilder sb = new StringBuilder();
         for (T val : values) {
             if (sb.length() > 0) { sb.append(infix); }
@@ -872,7 +879,7 @@ public class AutoComplete {
         return concat(" ", result, null, new SingleQuoteFunction()).trim();
     }
 
-    public static int complete(CommandSpec spec, String[] args, int argIndex, int positionInArg, int cursor, List<CharSequence> candidates) {
+    public static int complete(@Nullable CommandSpec spec, String[] args, int argIndex, int positionInArg, int cursor, List<CharSequence> candidates) {
         if (spec == null)       { throw new NullPointerException("spec is null"); }
         if (args == null)       { throw new NullPointerException("args is null"); }
         if (candidates == null) { throw new NullPointerException("candidates list is null"); }
@@ -938,7 +945,7 @@ public class AutoComplete {
             spec.parser().collectErrors(reset);
         }
     }
-    private static Object findCompletionStartPoint(ParseResult parseResult) {
+    private static @Nullable Object findCompletionStartPoint(ParseResult parseResult) {
         List<Object> tentativeMatches = parseResult.tentativeMatch;
         for (int i = 1; i <= tentativeMatches.size(); i++) {
             Object found = tentativeMatches.get(tentativeMatches.size() - i);
@@ -957,11 +964,11 @@ public class AutoComplete {
         return parseResult.commandSpec();
     }
 
-    private static CommandSpec findCommandFor(ArgSpec arg, CommandSpec cmd) {
+    private static @Nullable CommandSpec findCommandFor(ArgSpec arg, CommandSpec cmd) {
         return (arg instanceof OptionSpec) ? findCommandFor((OptionSpec) arg, cmd) : findCommandFor((PositionalParamSpec) arg, cmd);
     }
-    private static CommandSpec findCommandFor(OptionSpec option, CommandSpec commandSpec) {
-        for (OptionSpec defined : commandSpec.options()) {
+    private static @Nullable CommandSpec findCommandFor(OptionSpec option, CommandSpec commandSpec) {
+        for (OptionSpec defined : commandSpec.options()) { // CommandSpec.options is always an ArrayList (possibly empty...)
             if (defined == option) { return commandSpec; }
         }
         for (CommandLine sub : commandSpec.subcommands().values()) {
@@ -970,7 +977,7 @@ public class AutoComplete {
         }
         return null;
     }
-    private static CommandSpec findCommandFor(PositionalParamSpec positional, CommandSpec commandSpec) {
+    private static @Nullable CommandSpec findCommandFor(PositionalParamSpec positional, CommandSpec commandSpec) {
         for (PositionalParamSpec defined : commandSpec.positionalParameters()) {
             if (defined == positional) { return commandSpec; }
         }
@@ -994,7 +1001,7 @@ public class AutoComplete {
         candidates.clear();
         candidates.addAll(replace);
     }
-    private static void addCandidatesForArgsFollowing(Object obj, List<CharSequence> candidates) {
+    private static void addCandidatesForArgsFollowing(@Nullable Object obj, List<CharSequence> candidates) {
         if (obj == null) { return; }
         if (obj instanceof CommandSpec) {
             addCandidatesForArgsFollowing((CommandSpec) obj, candidates);
@@ -1004,7 +1011,7 @@ public class AutoComplete {
             addCandidatesForArgsFollowing((PositionalParamSpec) obj, candidates);
         }
     }
-    private static void addCandidatesForArgsFollowing(CommandSpec commandSpec, List<CharSequence> candidates) {
+    private static void addCandidatesForArgsFollowing(@Nullable CommandSpec commandSpec, List<CharSequence> candidates) {
         if (commandSpec == null) { return; }
         for (Map.Entry<String, CommandLine> entry : commandSpec.subcommands().entrySet()) {
             if (entry.getValue().getCommandSpec().usageMessage().hidden()) { continue; } // #887 skip hidden subcommands
