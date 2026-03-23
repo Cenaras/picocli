@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
+import org.jspecify.annotations.NullMarked;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.HelpCommand;
 import picocli.CommandLine.IExecutionExceptionHandler;
@@ -49,6 +50,7 @@ import picocli.CommandLine.Spec;
 /**
  * Stand-alone tool that generates bash auto-complete scripts for picocli-based command line applications.
  */
+@NullMarked
 public class AutoComplete {
     /** Normal exit code of this application ({@value}). */
     public static final int EXIT_CODE_SUCCESS = 0;
