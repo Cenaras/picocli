@@ -1024,6 +1024,8 @@ public class AutoComplete {
             addCandidatesForArgsFollowing(positional, candidates);
         }
     }
+    // TODO: Technically these should have annotations as well, but as they are only invoked with null from outside its not needed
+    // e.g., if CommandLine provides a value that is null...
     private static void addCandidatesForArgsFollowing(OptionSpec optionSpec, List<CharSequence> candidates) {
         if (optionSpec != null && !optionSpec.hidden()) {
             addCompletionCandidates(optionSpec.completionCandidates(), candidates);
