@@ -8,6 +8,8 @@ but you must be 100% certain that it indeed is a false positive.
 
 To verify that your changes are correct, make sure that no tests fail.
 
+Make as few changes to the code as possible, and keep naming / coding contentions as they are applied in the project as of now.
+
 **How to compile**
 You can compile the relevant files using `./gradlew :compileJava`
 
